@@ -1,0 +1,216 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #7e0700;
+  --color-brand-dark: #4d0400;
+  --color-brand-light: #b3241a;
+  --color-brand-soft: #ff8a80;
+  --color-ink: #000000;
+  /* Corporate neutrals: near-black panels and a light warm grey for alternating sections */
+  --color-charcoal: #151313;
+  --color-charcoal-light: #221f1f;
+  --color-mist: #f5f4f2;
+  --color-cream: #fbf8f6;
+  --font-sans: var(--font-jost), "Jost", sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #ffffff;
+  color: #000000;
+  /* Elements waiting to slide in from the side sit just off-screen; never let them widen the page */
+  overflow-x: clip;
+}
+
+/* Small uppercase label above section headings, led by a short rule (corporate style) */
+@utility eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-brand);
+
+  &::before {
+    content: "";
+    width: 2.25rem;
+    height: 2px;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+}
+
+/* Centred headings get a rule on both sides */
+@utility eyebrow-center {
+  &::after {
+    content: "";
+    width: 2.25rem;
+    height: 2px;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+}
+
+@utility hero-gradient {
+  background: linear-gradient(110deg, #000000 0%, #1c0201 55%, #4d0400 100%);
+}
+
+/* Fine diagonal hatching for brand-coloured bands */
+@utility pattern-hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.05) 0 1px,
+    transparent 1px 14px
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion layer                                                        */
+/* Kept deliberately light: one-off entrance animations on transform  */
+/* and opacity only (both run on the compositor), and nothing that    */
+/* loops forever. Without JS, or with reduced motion, content simply  */
+/* shows in place.                                                    */
+/* ------------------------------------------------------------------ */
+
+:root {
+  interpolate-size: allow-keywords;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes page-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@utility animate-rise {
+  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--d, 0) * 90ms);
+}
+
+@utility animate-page-in {
+  animation: page-in 0.35s ease-out both;
+}
+
+/* Scroll-in reveal: components/Motion.tsx animates [data-reveal] elements with the
+   Web Animations API. Until that script starts, hide them so they don't flash in place. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  html:not(.motion-ready) [data-reveal] {
+    opacity: 0;
+    /* If the script is slow or never loads, show the content anyway */
+    animation: page-in 0.4s ease-out 3s forwards;
+  }
+}
+
+/* Thin bar along the top of the page showing scroll progress (where supported) */
+.scroll-progress {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  .scroll-progress {
+    display: block;
+    transform-origin: left center;
+    animation: grow-x linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+/* Service cards on the home page: side by side from 1280px, one open at a time */
+@media (min-width: 80rem) {
+  .service-cards {
+    display: flex;
+    gap: 0.75rem;
+  }
+  .service-cards > li {
+    flex: 1 1 0;
+    min-width: 0;
+    transition: flex-grow 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .service-details {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 0.5s cubic-bezier(0.2, 0.7, 0.2, 1),
+      opacity 0.3s;
+  }
+  .service-details > div {
+    overflow: hidden;
+    width: 23.5rem; /* fixed, so the text doesn't re-wrap while the card opens */
+  }
+  .service-tint {
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  /* Open: the card pointed at or focused, otherwise the first */
+  .service-cards > li:is(:hover, :focus-within),
+  .service-cards:not(:has(> li:is(:hover, :focus-within))) > li:first-child {
+    flex-grow: 2.9;
+
+    & .service-details {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    & .service-tint {
+      opacity: 1;
+    }
+  }
+}
+
+/* Services page: each card sticks below the header and the next one slides up over it, leaving a
+   sliver of the earlier cards showing. Only where a whole card fits on screen, so that no text
+   is ever covered before it can be read; elsewhere the cards simply follow one another. */
+.service-anchor {
+  scroll-margin-top: 6rem;
+}
+@media (min-width: 64rem) and (min-height: 44rem), (min-width: 80rem) and (min-height: 40.5rem) {
+  .service-stack-card {
+    position: sticky;
+    top: calc(5.75rem + var(--i) * 0.625rem);
+  }
+  .service-anchor {
+    scroll-margin-top: calc(5.75rem + var(--i) * 0.625rem);
+  }
+}
+
+/* FAQ answers glide open instead of snapping (where supported) */
+details::details-content {
+  block-size: 0;
+  overflow: hidden;
+  transition:
+    block-size 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+    content-visibility 0.4s allow-discrete;
+}
+details[open]::details-content {
+  block-size: auto;
+}
+
+/* Keyboard focus is always visible, in brand colour */
+:focus-visible {
+  outline: 2px solid var(--color-brand-light);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-rise, .animate-page-in, .scroll-progress {
+    animation: none !important;
+  }
+  details::details-content { transition: none; }
+  .service-cards > li, .service-details, .service-tint { transition: none; }
+}
